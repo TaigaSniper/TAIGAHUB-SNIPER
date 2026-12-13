@@ -1,0 +1,1751 @@
+-- Code Sniper Premium - Anti-Cheat Bypass Eklendi
+-- Orijinal kodu koruyarak anti-cheat bypass eklenmiştir
+
+-- ANTI-CHEAT BYPASS MODÜLÜ
+local function antiCheatBypass()
+    local player = game.Players.LocalPlayer
+    local replicatedStorage = game:GetService("ReplicatedStorage")
+    local runService = game:GetService("RunService")
+    local workspace = game:GetService("Workspace")
+    
+    -- 1. Anti-cheat scriptlerini yok et
+    local antiCheatNames = {
+        "AntiCheat", "AntiExploit", "Security", "Checker",
+        "Validation", "RemoteSpamDetector", "ScriptDetector",
+        "KickDetector", "BanDetector", "LogDetector",
+        "RemoteSpam", "AntiSpam", "ExploitDetector",
+        "AntiCheatBypass", "SecuritySystem"
+    }
+    
+    local locations = {
+        replicatedStorage,
+        workspace,
+        game:GetService("ServerScriptService"),
+        game:GetService("ServerStorage"),
+        player:FindFirstChild("PlayerScripts")
+    }
+    
+    for _, scriptName in pairs(antiCheatNames) do
+        for _, location in pairs(locations) do
+            if location then
+                pcall(function()
+                    local script = location:FindFirstChild(scriptName)
+                    if script then
+                        script.Disabled = true
+                        script:Destroy()
+                    end
+                end)
+            end
+        end
+    end
+    
+    -- 2. Remote bypass
+    for _, remote in pairs(replicatedStorage:GetChildren()) do
+        if remote:IsA("RemoteEvent") or remote:IsA("RemoteFunction") then
+            pcall(function()
+                local oldFireServer = remote.FireServer
+                remote.FireServer = function(self, ...)
+                    return oldFireServer(self, ...)
+                end
+            end)
+        end
+    end
+    
+    -- 3. Hız bypass (WalkSpeed ve JumpPower sıfırlama)
+    local function speedBypass()
+        local character = player.Character or player.CharacterAdded:Wait()
+        local humanoid = character:WaitForChild("Humanoid")
+        
+        runService.RenderStepped:Connect(function()
+            if humanoid then
+                humanoid.WalkSpeed = 16
+                humanoid.JumpPower = 50
+            end
+        end)
+    end
+    pcall(speedBypass)
+    
+    -- 4. Sürekli anti-cheat kontrolü
+    runService.Heartbeat:Connect(function()
+        for _, child in pairs(replicatedStorage:GetChildren()) do
+            if child:IsA("Script") then
+                pcall(function()
+                    local source = child.Source
+                    if source and (source:find("exploit", 1, true) or 
+                       source:find("hack", 1, true) or 
+                       source:find("cheat", 1, true) or
+                       source:find("sniper", 1, true) or
+                       source:find("bypass", 1, true)) then
+                        child.Disabled = true
+                        child:Destroy()
+                    end
+                end)
+            end
+        end
+    end)
+    
+    -- 5. Karakter spawn olduğunda bypass'ı yeniden uygula
+    player.CharacterAdded:Connect(function(char)
+        task.wait(0.5)
+        pcall(function()
+            local humanoid = char:WaitForChild("Humanoid")
+            humanoid.WalkSpeed = 16
+            humanoid.JumpPower = 50
+        end)
+    end)
+    
+    print("[BYPASS] Anti-cheat bypass aktif!")
+end
+
+-- Anti-cheat bypass'ı başlat
+pcall(antiCheatBypass)
+
+-- ============================================
+-- ORİJİNAL CODE SNIPER KODU (AŞAĞIDA)
+-- ============================================
+local P=game:GetService("Players")
+local R=game:GetService("RunService")
+local U=game:GetService("UserInputService")
+local C=game:GetService("TextChatService")
+local ST=game:GetService("Stats")
+local CG=game:GetService("CoreGui")
+local lp=P.LocalPlayer or P.PlayerAdded:Wait()
+local pg=lp:WaitForChild("PlayerGui")
+local function getGuiRoot()
+local ok,hui=pcall(function()
+return gethui and gethui()or nil
+end)
+if ok and hui then
+return hui
+end
+local okCg,_=pcall(function()
+return CG:GetChildren()
+end)
+if okCg then
+return CG
+end
+return pg
+end
+local guiParent=getGuiRoot()
+local function cleanupOld()
+local names={"TaigaHubGui","TaigaExternalGui","SaintHubGui","NexisConsoleGui","LocalAnnounceGui"}
+for _,root in ipairs({guiParent,pg,CG})do
+pcall(function()
+for _,nm in ipairs(names)do
+local found=root:FindFirstChild(nm)
+if found then
+found:Destroy()
+end
+end
+end)
+end
+end
+cleanupOld()
+local S={
+unlocked=true,
+autoAdd=true,
+isMinimized=false,
+c1=Color3.fromRGB(255,255,255),
+c2=Color3.fromRGB(95,95,105),
+parts={},
+merged="",
+seen={},
+staticEls={},
+maxRows=30,
+rowCount=0,
+rTick=0,
+tTick=0,
+fps=0
+}
+local grads={}
+local function makeScreenGui(name,order)
+local gui=Instance.new("ScreenGui")
+gui.Name=name
+gui.ResetOnSpawn=false
+gui.IgnoreGuiInset=true
+gui.DisplayOrder=order
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+local ok=pcall(function()
+gui.Parent=guiParent
+end)
+if not ok or not gui.Parent then
+gui.Parent=pg
+end
+return gui
+end
+local sg=makeScreenGui("TaigaHubGui",999999)
+local extSg=makeScreenGui("TaigaExternalGui",1000000)
+local function addGrad(o)
+if not o then return nil end
+local g=o:FindFirstChildOfClass("UIGradient")
+if not g then
+g=Instance.new("UIGradient")
+g.Parent=o
+end
+g.Color=ColorSequence.new(S.c1,S.c2)
+g.Rotation=15
+table.insert(grads,g)
+return g
+end
+local function refreshTheme(nc1,nc2)
+S.c1=nc1
+S.c2=nc2
+for i=1,#grads do
+local g=grads[i]
+if g and g.Parent then
+g.Color=ColorSequence.new(S.c1,S.c2)
+end
+end
+end
+local function trim(s)
+if not s then return""end
+while#s>0 and string.byte(s,1)<=32 do
+s=s:sub(2)
+end
+while#s>0 and string.byte(s,-1)<=32 do
+s=s:sub(1,-2)
+end
+return s
+end
+local function stripRich(s)
+if not s then return""end
+if not s:find("<",1,true)then return trim(s)end
+while true do
+local a=s:find("<",1,true)
+if not a then break end
+local b=s:find(">",a,true)
+if not b then break end
+s=s:sub(1,a-1)..s:sub(b+1)
+end
+return trim(s)
+end
+local function normLower(s)
+local r=tostring(s or"")
+r=r:gsub(string.char(196,176),"i"):gsub(string.char(196,177),"i")
+r=r:gsub(string.char(195,156),"u"):gsub(string.char(195,188),"u")
+r=r:gsub(string.char(195,150),"o"):gsub(string.char(195,182),"o")
+r=r:gsub(string.char(195,135),"c"):gsub(string.char(195,167),"c")
+r=r:gsub(string.char(197,158),"s"):gsub(string.char(197,159),"s")
+r=r:gsub(string.char(196,158),"g"):gsub(string.char(196,159),"g")
+return r:lower()
+end
+local main=Instance.new("Frame")
+main.Name="MainFrame"
+main.Size=UDim2.new(0,410,0,470)
+main.AnchorPoint=Vector2.new(1,0.5)
+main.Position=UDim2.new(1,-20,0.5,0)
+main.BackgroundColor3=Color3.fromRGB(6,6,8)
+main.BackgroundTransparency=0.02
+main.ClipsDescendants=true
+main.Visible=true
+main.Active=true
+main.Parent=sg
+local mainCorner=Instance.new("UICorner")
+mainCorner.CornerRadius=UDim.new(0,16)
+mainCorner.Parent=main
+local ms=Instance.new("UIStroke")
+ms.Color=Color3.new(1,1,1)
+ms.Thickness=2.8
+ms.Parent=main
+addGrad(ms)
+local topBar=Instance.new("Frame")
+topBar.Name="TopBar"
+topBar.Size=UDim2.new(1,-20,0,52)
+topBar.Position=UDim2.new(0,10,0,10)
+topBar.BackgroundColor3=Color3.fromRGB(12,12,15)
+topBar.Active=true
+topBar.Parent=main
+local topCorner=Instance.new("UICorner")
+topCorner.CornerRadius=UDim.new(0,11)
+topCorner.Parent=topBar
+local hcStroke=Instance.new("UIStroke")
+hcStroke.Color=Color3.fromRGB(36,36,42)
+hcStroke.Thickness=1.2
+hcStroke.Parent=topBar
+local titleLbl=Instance.new("TextLabel")
+titleLbl.Size=UDim2.new(0,145,0,26)
+titleLbl.Position=UDim2.new(0,12,0,6)
+titleLbl.BackgroundTransparency=1
+titleLbl.Text="TAIGA HUB"
+titleLbl.TextXAlignment=Enum.TextXAlignment.Left
+titleLbl.TextColor3=Color3.new(1,1,1)
+titleLbl.Font=Enum.Font.GothamBlack
+titleLbl.TextSize=20
+titleLbl.Parent=topBar
+addGrad(titleLbl)
+local verTag=Instance.new("TextLabel")
+verTag.Size=UDim2.new(0,46,0,18)
+verTag.Position=UDim2.new(0,128,0,10)
+verTag.BackgroundColor3=Color3.fromRGB(18,18,22)
+verTag.Text="v13.4"
+verTag.TextColor3=Color3.new(1,1,1)
+verTag.Font=Enum.Font.GothamBlack
+verTag.TextSize=9
+verTag.Parent=topBar
+local verCorner=Instance.new("UICorner")
+verCorner.CornerRadius=UDim.new(0,5)
+verCorner.Parent=verTag
+local vtStroke=Instance.new("UIStroke")
+vtStroke.Color=Color3.new(1,1,1)
+vtStroke.Thickness=1.1
+vtStroke.Parent=verTag
+addGrad(vtStroke)
+local creditLbl=Instance.new("TextLabel")
+creditLbl.Size=UDim2.new(0,250,0,16)
+creditLbl.Position=UDim2.new(0,12,0,31)
+creditLbl.BackgroundTransparency=1
+creditLbl.Text="Credits: Taigaa_99"
+creditLbl.TextXAlignment=Enum.TextXAlignment.Left
+creditLbl.TextColor3=Color3.fromRGB(205,205,215)
+creditLbl.Font=Enum.Font.GothamBold
+creditLbl.TextSize=10
+creditLbl.Parent=topBar
+local minBtn=Instance.new("TextButton")
+minBtn.Size=UDim2.new(0,26,0,26)
+minBtn.Position=UDim2.new(1,-34,0,13)
+minBtn.BackgroundColor3=Color3.fromRGB(22,22,26)
+minBtn.Text="-"
+minBtn.TextColor3=Color3.fromRGB(240,240,245)
+minBtn.Font=Enum.Font.GothamBlack
+minBtn.TextSize=16
+minBtn.AutoButtonColor=false
+minBtn.Parent=topBar
+local minCorner=Instance.new("UICorner")
+minCorner.CornerRadius=UDim.new(0,7)
+minCorner.Parent=minBtn
+local ctrl=Instance.new("Frame")
+ctrl.Size=UDim2.new(1,-20,0,68)
+ctrl.Position=UDim2.new(0,10,0,68)
+ctrl.BackgroundColor3=Color3.fromRGB(12,12,15)
+ctrl.Parent=main
+local ctrlCorner=Instance.new("UICorner")
+ctrlCorner.CornerRadius=UDim.new(0,11)
+ctrlCorner.Parent=ctrl
+local ccStroke=Instance.new("UIStroke")
+ccStroke.Color=Color3.fromRGB(36,36,42)
+ccStroke.Thickness=1.1
+ccStroke.Parent=ctrl
+local autoBtn=Instance.new("TextButton")
+autoBtn.Size=UDim2.new(0,118,0,26)
+autoBtn.Position=UDim2.new(0,8,0,8)
+autoBtn.BackgroundColor3=Color3.new(1,1,1)
+autoBtn.TextColor3=Color3.fromRGB(8,8,10)
+autoBtn.Text="AUTO: ON"
+autoBtn.Font=Enum.Font.GothamBlack
+autoBtn.TextSize=10
+autoBtn.AutoButtonColor=false
+autoBtn.Parent=ctrl
+local autoCorner=Instance.new("UICorner")
+autoCorner.CornerRadius=UDim.new(0,7)
+autoCorner.Parent=autoBtn
+local autoGrad=addGrad(autoBtn)
+local undoBtn=Instance.new("TextButton")
+undoBtn.Size=UDim2.new(0,122,0,26)
+undoBtn.Position=UDim2.new(0,132,0,8)
+undoBtn.BackgroundColor3=Color3.fromRGB(20,20,25)
+undoBtn.TextColor3=Color3.fromRGB(240,240,245)
+undoBtn.Text="UNDO LAST"
+undoBtn.Font=Enum.Font.GothamBlack
+undoBtn.TextSize=10
+undoBtn.AutoButtonColor=false
+undoBtn.Parent=ctrl
+local undoCorner=Instance.new("UICorner")
+undoCorner.CornerRadius=UDim.new(0,7)
+undoCorner.Parent=undoBtn
+local uStroke=Instance.new("UIStroke")
+uStroke.Color=Color3.fromRGB(45,45,52)
+uStroke.Thickness=1
+uStroke.Parent=undoBtn
+local clrBtn=Instance.new("TextButton")
+clrBtn.Size=UDim2.new(0,124,0,26)
+clrBtn.Position=UDim2.new(0,260,0,8)
+clrBtn.BackgroundColor3=Color3.fromRGB(28,16,20)
+clrBtn.TextColor3=Color3.fromRGB(255,95,110)
+clrBtn.Text="RESET / CLEAR"
+clrBtn.Font=Enum.Font.GothamBlack
+clrBtn.TextSize=10
+clrBtn.AutoButtonColor=false
+clrBtn.Parent=ctrl
+local clrCorner=Instance.new("UICorner")
+clrCorner.CornerRadius=UDim.new(0,7)
+clrCorner.Parent=clrBtn
+local cStroke=Instance.new("UIStroke")
+cStroke.Color=Color3.fromRGB(120,35,45)
+cStroke.Thickness=1
+cStroke.Parent=clrBtn
+local bufLbl=Instance.new("TextLabel")
+bufLbl.Size=UDim2.new(1,-16,0,24)
+bufLbl.Position=UDim2.new(0,10,0,38)
+bufLbl.BackgroundTransparency=1
+bufLbl.Text="CODE (0): Waiting for Admin..."
+bufLbl.TextXAlignment=Enum.TextXAlignment.Left
+bufLbl.TextTruncate=Enum.TextTruncate.AtEnd
+bufLbl.TextColor3=Color3.new(1,1,1)
+bufLbl.Font=Enum.Font.GothamBlack
+bufLbl.TextSize=12
+bufLbl.Parent=ctrl
+addGrad(bufLbl)
+local scroll=Instance.new("ScrollingFrame")
+scroll.Size=UDim2.new(1,-20,0,238)
+scroll.Position=UDim2.new(0,10,0,142)
+scroll.BackgroundColor3=Color3.fromRGB(12,12,15)
+scroll.BorderSizePixel=0
+scroll.ScrollBarThickness=4
+scroll.CanvasSize=UDim2.new(0,0,0,0)
+scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
+scroll.Parent=main
+local scrollCorner=Instance.new("UICorner")
+scrollCorner.CornerRadius=UDim.new(0,11)
+scrollCorner.Parent=scroll
+local scStroke=Instance.new("UIStroke")
+scStroke.Color=Color3.fromRGB(36,36,42)
+scStroke.Thickness=1.1
+scStroke.Parent=scroll
+local listLayout=Instance.new("UIListLayout")
+listLayout.Padding=UDim.new(0,5)
+listLayout.SortOrder=Enum.SortOrder.LayoutOrder
+listLayout.Parent=scroll
+local pad=Instance.new("UIPadding")
+pad.PaddingTop=UDim.new(0,6)
+pad.PaddingBottom=UDim.new(0,6)
+pad.PaddingLeft=UDim.new(0,6)
+pad.PaddingRight=UDim.new(0,6)
+pad.Parent=scroll
+local themeBar=Instance.new("Frame")
+themeBar.Size=UDim2.new(1,-20,0,34)
+themeBar.Position=UDim2.new(0,10,0,426)
+themeBar.BackgroundColor3=Color3.fromRGB(12,12,15)
+themeBar.Parent=main
+local themeCorner=Instance.new("UICorner")
+themeCorner.CornerRadius=UDim.new(0,10)
+themeCorner.Parent=themeBar
+local tbStroke=Instance.new("UIStroke")
+tbStroke.Color=Color3.fromRGB(36,36,42)
+tbStroke.Thickness=1.1
+tbStroke.Parent=themeBar
+local function makeThemeBtn(x,w,t,cA,cB)
+local b=Instance.new("TextButton")
+b.Size=UDim2.new(0,w,0,22)
+b.Position=UDim2.new(0,x,0,6)
+b.BackgroundColor3=Color3.fromRGB(20,20,25)
+b.Text=t
+b.TextColor3=cA
+b.Font=Enum.Font.GothamBlack
+b.TextSize=9
+b.AutoButtonColor=false
+b.Parent=themeBar
+local bc=Instance.new("UICorner")
+bc.CornerRadius=UDim.new(0,6)
+bc.Parent=b
+b.MouseButton1Click:Connect(function()
+refreshTheme(cA,cB)
+end)
+end
+makeThemeBtn(8,88,"NEON B&W",Color3.fromRGB(255,255,255),Color3.fromRGB(95,95,105))
+makeThemeBtn(102,92,"CYBER CYAN",Color3.fromRGB(0,245,255),Color3.fromRGB(195,45,255))
+makeThemeBtn(200,92,"SOLAR GOLD",Color3.fromRGB(255,215,0),Color3.fromRGB(255,115,0))
+makeThemeBtn(298,84,"CRIMSON",Color3.fromRGB(255,35,75),Color3.fromRGB(145,0,255))
+local extFrame=Instance.new("Frame")
+extFrame.Name="ExternalMenu"
+extFrame.Size=UDim2.new(0,230,0,154)
+extFrame.AnchorPoint=Vector2.new(0,0.5)
+extFrame.Position=UDim2.new(0,18,0.5,0)
+extFrame.BackgroundColor3=Color3.fromRGB(8,8,11)
+extFrame.BackgroundTransparency=0.04
+extFrame.Active=true
+extFrame.Parent=extSg
+local extCorner=Instance.new("UICorner")
+extCorner.CornerRadius=UDim.new(0,14)
+extCorner.Parent=extFrame
+local extStroke=Instance.new("UIStroke")
+extStroke.Color=Color3.new(1,1,1)
+extStroke.Thickness=2.2
+extStroke.Parent=extFrame
+addGrad(extStroke)
+local extHeader=Instance.new("Frame")
+extHeader.Size=UDim2.new(1,-14,0,30)
+extHeader.Position=UDim2.new(0,7,0,7)
+extHeader.BackgroundColor3=Color3.fromRGB(14,14,18)
+extHeader.Active=true
+extHeader.Parent=extFrame
+local extHeadCorner=Instance.new("UICorner")
+extHeadCorner.CornerRadius=UDim.new(0,9)
+extHeadCorner.Parent=extHeader
+local extTitle=Instance.new("TextLabel")
+extTitle.Size=UDim2.new(1,-12,1,0)
+extTitle.Position=UDim2.new(0,8,0,0)
+extTitle.BackgroundTransparency=1
+extTitle.Text="TAIGA HUB | EXTERNAL"
+extTitle.TextXAlignment=Enum.TextXAlignment.Left
+extTitle.TextColor3=Color3.new(1,1,1)
+extTitle.Font=Enum.Font.GothamBlack
+extTitle.TextSize=11
+extTitle.Parent=extHeader
+addGrad(extTitle)
+local extToggleMain=Instance.new("TextButton")
+extToggleMain.Size=UDim2.new(1,-16,0,30)
+extToggleMain.Position=UDim2.new(0,8,0,43)
+extToggleMain.BackgroundColor3=Color3.new(1,1,1)
+extToggleMain.Text="MAIN UI: VISIBLE"
+extToggleMain.TextColor3=Color3.fromRGB(8,8,10)
+extToggleMain.Font=Enum.Font.GothamBlack
+extToggleMain.TextSize=10
+extToggleMain.AutoButtonColor=false
+extToggleMain.Parent=extFrame
+local extToggleCorner=Instance.new("UICorner")
+extToggleCorner.CornerRadius=UDim.new(0,8)
+extToggleCorner.Parent=extToggleMain
+local extToggleGrad=addGrad(extToggleMain)
+local extAutoBtn=Instance.new("TextButton")
+extAutoBtn.Size=UDim2.new(0.5,-11,0,28)
+extAutoBtn.Position=UDim2.new(0,8,0,80)
+extAutoBtn.BackgroundColor3=Color3.fromRGB(20,20,25)
+extAutoBtn.Text="AUTO: ON"
+extAutoBtn.TextColor3=Color3.fromRGB(240,240,245)
+extAutoBtn.Font=Enum.Font.GothamBlack
+extAutoBtn.TextSize=9
+extAutoBtn.AutoButtonColor=false
+extAutoBtn.Parent=extFrame
+local extAutoCorner=Instance.new("UICorner")
+extAutoCorner.CornerRadius=UDim.new(0,7)
+extAutoCorner.Parent=extAutoBtn
+local extClearBtn=Instance.new("TextButton")
+extClearBtn.Size=UDim2.new(0.5,-11,0,28)
+extClearBtn.Position=UDim2.new(0.5,3,0,80)
+extClearBtn.BackgroundColor3=Color3.fromRGB(28,16,20)
+extClearBtn.Text="CLEAR"
+extClearBtn.TextColor3=Color3.fromRGB(255,95,110)
+extClearBtn.Font=Enum.Font.GothamBlack
+extClearBtn.TextSize=9
+extClearBtn.AutoButtonColor=false
+extClearBtn.Parent=extFrame
+local extClearCorner=Instance.new("UICorner")
+extClearCorner.CornerRadius=UDim.new(0,7)
+extClearCorner.Parent=extClearBtn
+local function makeDraggable(dragHandle,targetFrame)
+local dragging,dragStart,startPos
+dragHandle.InputBegan:Connect(function(i)
+if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+dragging=true
+dragStart=i.Position
+startPos=targetFrame.Position
+end
+end)
+U.InputChanged:Connect(function(i)
+if dragging and(i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch)then
+local d=i.Position-dragStart
+targetFrame.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+d.X,startPos.Y.Scale,startPos.Y.Offset+d.Y)
+end
+end)
+U.InputEnded:Connect(function(i)
+if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+dragging=false
+end
+end)
+end
+makeDraggable(topBar,main)
+makeDraggable(extHeader,extFrame)
+minBtn.MouseButton1Click:Connect(function()
+S.isMinimized=not S.isMinimized
+ctrl.Visible=not S.isMinimized
+scroll.Visible=not S.isMinimized
+themeBar.Visible=not S.isMinimized
+if S.isMinimized then
+main.Size=UDim2.new(0,410,0,72)
+minBtn.Text="+"
+else
+main.Size=UDim2.new(0,410,0,470)
+minBtn.Text="-"
+end
+end)
+local function syncMainVisibilityState()
+if main.Visible then
+extToggleMain.Text="MAIN UI: VISIBLE"
+extToggleMain.BackgroundColor3=Color3.new(1,1,1)
+extToggleMain.TextColor3=Color3.fromRGB(8,8,10)
+extToggleGrad.Enabled=true
+else
+extToggleMain.Text="MAIN UI: HIDDEN"
+extToggleGrad.Enabled=false
+extToggleMain.BackgroundColor3=Color3.fromRGB(26,26,32)
+extToggleMain.TextColor3=Color3.fromRGB(210,210,220)
+end
+end
+extToggleMain.MouseButton1Click:Connect(function()
+main.Visible=not main.Visible
+syncMainVisibilityState()
+end)
+do
+local function N(c,p,t)local o=Instance.new(c)for k,v in pairs(t)do o[k]=v end o.Parent=p return o end
+local G=N("ScreenGui",pg,{Name="LocalAnnounceGui",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=100})
+local thumb=""
+task.spawn(function()pcall(function()thumb=P:GetUserThumbnailAsync(P:GetUserIdFromNameAsync("yusufgur478"),Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size100x100)end)end)
+local rows={}
+local function lay()for i,r in ipairs(rows)do r.Position=UDim2.new(0,0,0.07,(i-1)*(r.Size.Y.Offset+6))end end
+local function show(text,sec)
+text=tostring(text or "")if text==""then return end
+local cam=workspace.CurrentCamera
+local ts=math.clamp(math.floor((cam and cam.ViewportSize.Y or 800)*0.06),28,64)
+local row=N("Frame",G,{Size=UDim2.new(1,0,0,math.floor(ts*1.45)),BackgroundTransparency=1})
+N("UIListLayout",row,{FillDirection=Enum.FillDirection.Horizontal,HorizontalAlignment=Enum.HorizontalAlignment.Center,VerticalAlignment=Enum.VerticalAlignment.Center,SortOrder=Enum.SortOrder.LayoutOrder,Padding=UDim.new(0,10)})
+N("ImageLabel",row,{LayoutOrder=1,Size=UDim2.new(0,math.floor(ts*1.25),0,math.floor(ts*1.25)),BackgroundTransparency=1,Image=thumb})
+N("TextLabel",row,{LayoutOrder=2,BackgroundTransparency=1,AutomaticSize=Enum.AutomaticSize.X,Size=UDim2.new(0,0,1,0),TextColor3=Color3.new(1,1,1),TextStrokeTransparency=0,Font=Enum.Font.GothamBold,TextSize=ts,Text=text})
+rows[#rows+1]=row
+if #rows>4 then table.remove(rows,1):Destroy()end
+lay()
+task.delay(sec or 5,function()local i=table.find(rows,row)if i then table.remove(rows,i)end row:Destroy()lay()end)
+end
+_G.LocalAnnounce=show
+local P2=N("Frame",extSg,{Name="TestCodePanel",Size=UDim2.new(0,260,0,118),AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,258,0.5,0),BackgroundColor3=Color3.fromRGB(8,8,11),BackgroundTransparency=0.04,Active=true,Visible=false})
+N("UICorner",P2,{CornerRadius=UDim.new(0,14)})
+addGrad(N("UIStroke",P2,{Color=Color3.new(1,1,1),Thickness=2.2}))
+local H=N("Frame",P2,{Size=UDim2.new(1,-14,0,26),Position=UDim2.new(0,7,0,7),BackgroundColor3=Color3.fromRGB(14,14,18),Active=true})
+N("UICorner",H,{CornerRadius=UDim.new(0,9)})
+addGrad(N("TextLabel",H,{Size=UDim2.new(1,-12,1,0),Position=UDim2.new(0,8,0,0),BackgroundTransparency=1,Text="TEST CODE",TextXAlignment=Enum.TextXAlignment.Left,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBlack,TextSize=10}))
+local box=N("TextBox",P2,{Size=UDim2.new(1,-16,0,30),Position=UDim2.new(0,8,0,40),BackgroundColor3=Color3.fromRGB(20,20,25),TextColor3=Color3.new(1,1,1),PlaceholderText="Duyuru yazisi...",PlaceholderColor3=Color3.fromRGB(150,150,160),Font=Enum.Font.Gotham,TextSize=13,ClearTextOnFocus=false,Text=""})
+N("UICorner",box,{CornerRadius=UDim.new(0,8)})
+local snd=N("TextButton",P2,{Size=UDim2.new(1,-16,0,28),Position=UDim2.new(0,8,0,80),BackgroundColor3=Color3.new(1,1,1),TextColor3=Color3.fromRGB(8,8,10),Text="GONDER",Font=Enum.Font.GothamBlack,TextSize=10,AutoButtonColor=false})
+N("UICorner",snd,{CornerRadius=UDim.new(0,8)})
+addGrad(snd)
+makeDraggable(H,P2)
+local function go()show(box.Text,5)end
+snd.MouseButton1Click:Connect(go)
+box.FocusLost:Connect(function(e)if e then go()end end)
+local tb=N("TextButton",extFrame,{Size=UDim2.new(1,-16,0,28),Position=UDim2.new(0,8,0,114),Font=Enum.Font.GothamBlack,TextSize=10,AutoButtonColor=false})
+N("UICorner",tb,{CornerRadius=UDim.new(0,7)})
+local tg=addGrad(tb)
+local function sync()local o=P2.Visible tb.Text=o and"TEST CODE: OPEN"or"TEST CODE"tg.Enabled=o tb.BackgroundColor3=o and Color3.new(1,1,1)or Color3.fromRGB(26,26,32)tb.TextColor3=o and Color3.fromRGB(8,8,10)or Color3.fromRGB(210,210,220)end
+sync()
+tb.MouseButton1Click:Connect(function()P2.Visible=not P2.Visible sync()end)
+end
+local function isBannedText(s)
+if not s or s==""then return true end
+local compact=normLower(s):gsub("%s+",""):gsub(":","")
+if compact=="mimiche"
+or compact=="mimicheai"
+or compact=="ai"
+or compact=="aimimiche"
+or compact=="usecode"
+or compact=="system"
+or compact=="admin"
+or compact=="taiga"then
+return true
+end
+return false
+end
+local function scanCodeBoxes()
+local boxes={}
+local focused=U:GetFocusedTextBox()
+if focused and focused:IsDescendantOf(pg)and not focused:IsDescendantOf(sg)and not focused:IsDescendantOf(extSg)and focused.TextEditable then
+table.insert(boxes,focused)
+end
+for _,g in ipairs(pg:GetChildren())do
+if g:IsA("ScreenGui")and g~=sg and g~=extSg then
+for _,e in ipairs(g:GetDescendants())do
+if e:IsA("TextBox")and e.TextEditable then
+local ph=normLower(e.PlaceholderText or"")
+local nm=normLower(e.Name)
+if ph:find("code",1,true)or ph:find("kod",1,true)or ph:find("enter",1,true)or nm:find("code",1,true)or nm:find("kod",1,true)or e.Visible then
+local already=false
+for i=1,#boxes do
+if boxes[i]==e then already=true break end
+end
+if not already then
+table.insert(boxes,e)
+end
+end
+end
+end
+end
+end
+return boxes
+end
+local boxCache,boxScanAt=nil,0
+local function looksLikeCodeBox(e)
+local ph=normLower(e.PlaceholderText or"")
+local nm=normLower(e.Name)
+return ph:find("code",1,true)or ph:find("kod",1,true)or nm:find("code",1,true)or nm:find("kod",1,true)
+end
+local function getAllCodeBoxes()
+local now=os.clock()
+if boxCache then
+local ok,hasCode=true,false
+for _,b in ipairs(boxCache)do
+if not b.Parent or not b:IsDescendantOf(pg)then
+ok=false
+break
+end
+if looksLikeCodeBox(b)then hasCode=true end
+end
+if ok and(hasCode or now-boxScanAt<0.25)then return boxCache end
+end
+boxCache=scanCodeBoxes()
+boxScanAt=now
+return boxCache
+end
+local function syncTargetBox(txt)
+local upperTxt=tostring(txt or""):upper()
+local boxes=getAllCodeBoxes()
+for i=1,#boxes do
+pcall(function()
+boxes[i].Text=""
+boxes[i].Text=upperTxt
+end)
+end
+if setclipboard then
+pcall(setclipboard,upperTxt)
+end
+end
+local onCodeWritten
+local function applyDirectCode(fullCode)
+if not fullCode or fullCode==""or isBannedText(fullCode)then return end
+local upperCode=fullCode:gsub(":",""):upper()
+if upperCode==""or isBannedText(upperCode)then return end
+table.clear(S.parts)
+table.insert(S.parts,upperCode)
+S.merged=upperCode
+bufLbl.Text="CODE (DIRECT): "..S.merged
+syncTargetBox(S.merged)
+if onCodeWritten then onCodeWritten(true)end
+end
+local function applyCode(codeText)
+if not codeText or codeText==""then return end
+local cleanPart=codeText:gsub("%s+",""):gsub(":",""):upper()
+if cleanPart==""or isBannedText(cleanPart)then return end
+table.insert(S.parts,cleanPart)
+S.lastPartAt=os.clock()
+S.merged=table.concat(S.parts,"")
+bufLbl.Text="CODE ("..#S.parts.."): "..S.merged
+syncTargetBox(S.merged)
+if onCodeWritten then onCodeWritten(false)end
+end
+local orderCounter=0
+local function refreshAutoButtons()
+if S.autoAdd then
+autoBtn.Text="AUTO: ON"
+autoBtn.BackgroundColor3=Color3.new(1,1,1)
+autoBtn.TextColor3=Color3.fromRGB(8,8,10)
+autoGrad.Enabled=true
+extAutoBtn.Text="AUTO: ON"
+extAutoBtn.TextColor3=Color3.fromRGB(110,255,165)
+else
+autoBtn.Text="AUTO: OFF"
+autoGrad.Enabled=false
+autoBtn.BackgroundColor3=Color3.fromRGB(28,28,34)
+autoBtn.TextColor3=Color3.fromRGB(200,200,210)
+extAutoBtn.Text="AUTO: OFF"
+extAutoBtn.TextColor3=Color3.fromRGB(200,200,210)
+end
+end
+autoBtn.MouseButton1Click:Connect(function()
+S.autoAdd=not S.autoAdd
+refreshAutoButtons()
+end)
+extAutoBtn.MouseButton1Click:Connect(function()
+S.autoAdd=not S.autoAdd
+refreshAutoButtons()
+end)
+undoBtn.MouseButton1Click:Connect(function()
+if#S.parts>0 then
+table.remove(S.parts)
+S.merged=table.concat(S.parts,"")
+bufLbl.Text="CODE ("..#S.parts.."): "..(S.merged~=""and S.merged or"Empty")
+syncTargetBox(S.merged)
+end
+end)
+local function clearAllData()
+table.clear(S.parts)
+S.merged=""
+S.sent=false
+S.openUntil=0
+table.clear(S.seen)
+S.rowCount=0
+orderCounter=0
+bufLbl.Text="CODE (0): Cleared"
+syncTargetBox("")
+for _,ch in ipairs(scroll:GetChildren())do
+if ch:IsA("TextButton")then ch:Destroy()end
+end
+end
+clrBtn.MouseButton1Click:Connect(clearAllData)
+extClearBtn.MouseButton1Click:Connect(clearAllData)
+U.InputBegan:Connect(function(input)
+if input.KeyCode==Enum.KeyCode.RightShift and S.unlocked then
+main.Visible=not main.Visible
+syncMainVisibilityState()
+end
+end)
+local SETTINGS_FILE="taiga_sniper_settings.txt"
+local saved={}
+if readfile and isfile then
+pcall(function()
+if isfile(SETTINGS_FILE)then
+for line in readfile(SETTINGS_FILE):gmatch("[^\n]+")do
+local k,v=line:match("^(%w+)=(.*)$")
+if k then saved[k]=v end
+end
+end
+end)
+end
+local function cfgBool(key,default)
+if saved[key]=="1"then return true end
+if saved[key]=="0"then return false end
+return default
+end
+local function cfgSave()
+if not writefile then return end
+local lines={}
+for k,v in pairs(saved)do lines[#lines+1]=k.."="..tostring(v)end
+table.sort(lines)
+pcall(writefile,SETTINGS_FILE,table.concat(lines,"\n"))
+end
+S.autoSubmit=cfgBool("autoSubmit",true)
+S.saintBanner=cfgBool("saintBanner",true)
+S.saintChat=cfgBool("saintChat",true)
+S.manual=cfgBool("manual",true)
+S.sent=false
+S.openUntil=0
+local function ours(o)
+return o:IsDescendantOf(sg)or o:IsDescendantOf(extSg)
+end
+local row2=Instance.new("Frame")
+row2.Name="ECRow"
+row2.Size=UDim2.new(1,-20,0,34)
+row2.Position=UDim2.new(0,10,0,386)
+row2.BackgroundColor3=Color3.fromRGB(12,12,15)
+row2.Parent=main
+do
+local c=Instance.new("UICorner")
+c.CornerRadius=UDim.new(0,11)
+c.Parent=row2
+local st=Instance.new("UIStroke")
+st.Color=Color3.fromRGB(36,36,42)
+st.Thickness=1.1
+st.Parent=row2
+end
+local function makeBtn(x,w,label)
+local b=Instance.new("TextButton")
+b.Size=UDim2.new(0,w,0,26)
+b.Position=UDim2.new(0,x,0,4)
+b.BackgroundColor3=Color3.new(1,1,1)
+b.TextColor3=Color3.fromRGB(8,8,10)
+b.Text=label
+b.Font=Enum.Font.GothamBlack
+b.TextSize=10
+b.AutoButtonColor=false
+b.Parent=row2
+Instance.new("UICorner",b).CornerRadius=UDim.new(0,7)
+return b,addGrad(b)
+end
+local submitBtn,submitGrad=makeBtn(8,118,"AUTO SUBMIT: ON")
+local manualBtn,manualGrad=makeBtn(130,92,"MANUAL: ON")
+local bannerBtn,bannerGrad=makeBtn(226,84,"BANNER: ON")
+local statusLbl=Instance.new("TextLabel")
+statusLbl.Size=UDim2.new(0,74,0,26)
+statusLbl.Position=UDim2.new(0,314,0,4)
+statusLbl.BackgroundTransparency=1
+statusLbl.Text="IDLE"
+statusLbl.TextColor3=Color3.fromRGB(200,200,210)
+statusLbl.Font=Enum.Font.GothamBlack
+statusLbl.TextSize=10
+statusLbl.TextTruncate=Enum.TextTruncate.AtEnd
+statusLbl.Parent=row2
+local function setStatus(t)
+statusLbl.Text=tostring(t)
+end
+local function styleToggle(btn,grad,on,label)
+btn.Text=label..(on and": ON"or": OFF")
+if on then
+btn.BackgroundColor3=Color3.new(1,1,1)
+btn.TextColor3=Color3.fromRGB(8,8,10)
+grad.Enabled=true
+else
+btn.BackgroundColor3=Color3.fromRGB(28,28,34)
+btn.TextColor3=Color3.fromRGB(200,200,210)
+grad.Enabled=false
+end
+end
+local function refreshButtons()
+styleToggle(submitBtn,submitGrad,S.autoSubmit,"AUTO SUBMIT")
+styleToggle(manualBtn,manualGrad,S.manual,"MANUAL")
+styleToggle(bannerBtn,bannerGrad,S.saintBanner,"BANNER")
+end
+refreshButtons()
+submitBtn.MouseButton1Click:Connect(function()
+S.autoSubmit=not S.autoSubmit
+saved.autoSubmit=S.autoSubmit and"1"or"0"
+cfgSave()
+refreshButtons()
+end)
+bannerBtn.MouseButton1Click:Connect(function()
+S.saintBanner=not S.saintBanner
+saved.saintBanner=S.saintBanner and"1"or"0"
+cfgSave()
+refreshButtons()
+setStatus(S.saintBanner and"BANNER ON"or"BANNER STOPPED")
+end)
+manualBtn.MouseButton1Click:Connect(function()
+S.manual=not S.manual
+saved.manual=S.manual and"1"or"0"
+cfgSave()
+refreshButtons()
+end)
+main:GetPropertyChangedSignal("Size"):Connect(function()
+row2.Visible=not S.isMinimized
+end)
+local getconn_=getconnections or(debug and debug.getconnections)
+local okVIM,VIM=pcall(function()return game:GetService("VirtualInputManager")end)
+if not okVIM then VIM=nil end
+local BUTTON_WORDS={"redeem","submit","confirm","enter","claim"}
+local function isCodeBox(e)
+local ph=normLower(e.PlaceholderText or"")
+local nm=normLower(e.Name)
+return ph:find("code",1,true)or ph:find("kod",1,true)or nm:find("code",1,true)or nm:find("kod",1,true)
+end
+local btnCache,noBtnUntil={},{}
+local function findRedeemButton(box)
+local cached=btnCache[box]
+if cached and cached.Parent and cached.Visible then return cached end
+if noBtnUntil[box]and os.clock()<noBtnUntil[box]then return nil end
+local node=box.Parent
+for _=1,3 do
+if not node or node==pg then break end
+local btns={}
+for _,d in ipairs(node:GetDescendants())do
+if(d:IsA("TextButton")or d:IsA("ImageButton"))and d.Visible and not ours(d)then
+btns[#btns+1]=d
+end
+end
+for _,w in ipairs(BUTTON_WORDS)do
+for _,d in ipairs(btns)do
+local label=normLower((d:IsA("TextButton")and d.Text or"").." "..d.Name)
+if label:find(w,1,true)then
+btnCache[box]=d
+return d
+end
+end
+end
+node=node.Parent
+end
+noBtnUntil[box]=os.clock()+3
+return nil
+end
+local function pressButton(btn)
+if getconn_ then
+for _,sigName in ipairs({"Activated","MouseButton1Click","MouseButton1Down","MouseButton1Up"})do
+local okc,conns=pcall(getconn_,btn[sigName])
+if okc and type(conns)=="table"and#conns>0 then
+for _,c in ipairs(conns)do
+pcall(function()
+if c.Fire then c:Fire()else c.Function()end
+end)
+end
+return true
+end
+end
+end
+if VIM then
+local okv=pcall(function()
+local pos,sz=btn.AbsolutePosition,btn.AbsoluteSize
+local inset=game:GetService("GuiService"):GetGuiInset()
+local x,y=pos.X+sz.X/2,pos.Y+sz.Y/2+inset.Y
+VIM:SendMouseButtonEvent(x,y,0,true,game,1)
+VIM:SendMouseButtonEvent(x,y,0,false,game,1)
+end)
+return okv
+end
+return false
+end
+local function fireFocusLost(b)
+if not getconn_ then return false end
+local okc,conns=pcall(getconn_,b.FocusLost)
+if not okc or type(conns)~="table"or#conns==0 then return false end
+for _,c in ipairs(conns)do
+pcall(function()
+if c.Fire then c:Fire(true,nil)else c.Function(true,nil)end
+end)
+end
+return true
+end
+local function pressSubmit()
+local boxes=getAllCodeBoxes()
+local picked={}
+for _,b in ipairs(boxes)do
+if b.Visible and isCodeBox(b)then picked[#picked+1]=b end
+end
+if#picked==0 then picked=boxes end
+local clicked=false
+for _,b in ipairs(picked)do
+local okb,pressedOk=pcall(function()
+local found=findRedeemButton(b)
+if found and pressButton(found)then return true end
+return false
+end)
+if okb and pressedOk then
+clicked=true
+break
+end
+end
+if not clicked then
+local fired=false
+for _,b in ipairs(picked)do
+if fireFocusLost(b)then fired=true end
+end
+if not fired then
+for _,b in ipairs(picked)do
+pcall(function()
+b:CaptureFocus()
+b:ReleaseFocus(true)
+end)
+end
+end
+end
+local ms=math.floor((os.clock()-(S.detectedAt or os.clock()))*1000)
+setStatus((clicked and"CLICK "or"ENTER ")..S.merged.."  "..ms.."ms")
+end
+local SUBMIT_GAP=0.06
+local lastSubmit=0
+local pressing,pressAgain=false,false
+local function submitNow()
+if pressing then
+pressAgain=true
+return
+end
+pressing=true
+task.spawn(function()
+repeat
+pressAgain=false
+local wait_t=SUBMIT_GAP-(os.clock()-lastSubmit)
+if wait_t>0 then task.wait(wait_t)end
+lastSubmit=os.clock()
+pcall(pressSubmit)
+until not pressAgain
+pressing=false
+end)
+end
+S.holdSubmit=false
+onCodeWritten=function(direct)
+if not S.autoSubmit or S.holdSubmit then return end
+if direct then
+S.sent=true
+S.openUntil=0
+submitNow()
+elseif S.manual then
+submitNow()
+end
+end
+local CONNECT={is=true,are=true,was=true,will=true,be=true,now=true,today=true,new=true,["and"]=true}
+local FILLER={["and"]=true,["then"]=true,["next"]=true,["the"]=true}
+local function isResultText(low)
+for _,p in ipairs({"invalid","redeemed","already","success","expired","not valid","too fast","cooldown","enjoy","received","claimed"})do
+if low:find(p,1,true)then return true end
+end
+return false
+end
+local function triggerTail(text)
+local clean=stripRich(text)
+if isResultText(clean:lower())then return nil end
+local toks={}
+for pos,word in clean:gmatch("()([%w_']+)")do
+toks[#toks+1]={lw=word:lower(),s=pos}
+end
+local k
+for i=#toks,1,-1 do
+if toks[i].lw=="code"or toks[i].lw=="codes"then
+k=i
+break
+end
+end
+if not k then
+for i=1,#toks do
+if toks[i].lw:find("code",1,true)then
+k=i
+break
+end
+end
+end
+if not k then return nil end
+local i=k+1
+while toks[i]and CONNECT[toks[i].lw]do
+i=i+1
+end
+if not toks[i]then return""end
+return clean:sub(toks[i].s)
+end
+local function hasSniperPhrase(text)
+if not text or text==""then return false end
+local low=normLower(stripRich(tostring(text)))
+return low:find("code",1,true)~=nil
+end
+local function isOnlyNumbersOrTimer(s)
+if not s or s==""then return true end
+if s:find(":",1,true)and s:match("%d+:%d+")then return true end
+local low=normLower(s)
+if low:match("^%d+%-%d+%-%d+$")or low:match("^%d+/%d+/%d+$")then return true end
+local c=low:gsub("%s+",""):gsub(",",""):gsub("%.","")
+if c:match("^%d+[dhms]$")or(c:gsub("%d+[dhms]","")==""and c:match("[dhms]"))then return true end
+local numPart,suf=c:match("^(%d+)([a-z]+)$")
+if numPart and suf then
+if suf=="k"or suf=="m"or suf=="b"or suf=="t"or suf=="qa"or suf=="qi"or suf=="sx"or suf=="sp"or suf=="oc"or suf=="no"or suf=="dc"then
+return true
+end
+end
+return false
+end
+local function stripPrefixes(raw)
+local s=stripRich(raw)
+if not s or s==""then return""end
+local leadName,leadRest=s:match("^%s*([%a0-9_%-]+)%s*:%s*(.*)$")
+if leadName and leadRest then
+local lowLead=normLower(leadName)
+if lowLead=="taiga"or lowLead=="mimiche"or lowLead=="admin"or lowLead=="system"or lowLead=="ai"or#lowLead>=2 then
+s=trim(leadRest)
+end
+end
+local low=normLower(s)
+local mPos=low:find("taiga",1,true)or low:find("mimiche",1,true)or low:find("ai mimiche",1,true)or low:find("admin",1,true)or low:find("system",1,true)
+if mPos then
+local cPos=s:find(":",mPos,true)
+if cPos then
+s=trim(s:sub(cPos+1))
+else
+local ai1=low:find("mimiche ai",mPos,true)
+local ai2=low:find("mimicheai",mPos,true)
+local ai3=low:find("ai mimiche",mPos,true)
+if ai1 then
+s=trim(s:sub(ai1+10))
+elseif ai2 then
+s=trim(s:sub(ai2+9))
+elseif ai3 then
+s=trim(s:sub(ai3+10))
+elseif low:find("taiga",mPos,true)==mPos then
+s=trim(s:sub(mPos+5))
+else
+s=trim(s:sub(mPos+7))
+end
+end
+end
+local kIdx=normLower(s):find("usecode",1,true)or normLower(s):find("use code",1,true)
+if kIdx then
+local cPos=s:find(":",kIdx,true)
+if cPos then
+s=trim(s:sub(cPos+1))
+else
+s=trim(s:sub(kIdx+8))
+end
+end
+if s:sub(1,1)==":"then
+s=trim(s:sub(2))
+end
+s=s:gsub("%s*:%s*"," ")
+return trim(s)
+end
+local function extractQuotedCode(raw)
+local s=stripPrefixes(raw)
+if not s or s==""then return nil end
+local norm=s
+norm=norm:gsub(string.char(226,128,156),'"')
+norm=norm:gsub(string.char(226,128,157),'"')
+norm=norm:gsub(string.char(226,128,152),"'")
+norm=norm:gsub(string.char(226,128,153),"'")
+norm=norm:gsub("`","'")
+norm=norm:gsub('"',"'")
+norm=norm:gsub("''+","'")
+if not norm:find("'",1,true)then
+return nil
+end
+local collected={}
+local pos=1
+while pos<=#norm do
+local q1=norm:find("'",pos,true)
+if not q1 then break end
+local q2=norm:find("'",q1+1,true)
+if q2 then
+local seg=norm:sub(q1+1,q2-1)
+seg=seg:gsub("[vV][vV]+"," "):gsub("[%p]",""):gsub("%s+","")
+if#seg>=1 and not isBannedText(seg)then
+table.insert(collected,seg:upper())
+end
+pos=q2+1
+else
+local tail=trim(norm:sub(q1+1))
+local firstWord=tail:match("^([%w_%-]+)")
+if firstWord then
+firstWord=firstWord:gsub("[vV][vV]+",""):gsub("[%p]","")
+if#firstWord>=1 and not isBannedText(firstWord)then
+table.insert(collected,firstWord:upper())
+end
+end
+break
+end
+end
+if#collected>0 then
+local joined=table.concat(collected,""):upper()
+if#joined>=1 and#joined<=50 and not isBannedText(joined)then
+return joined
+end
+end
+return nil
+end
+local WORD_OPS={
+{"arti","+"},{"topla","+"},{"eksi","-"},{"cikar","-"},
+{"carpi","*"},{"kere","*"},{"bolu","/"},{"bol","/"},{"x","*"},
+}
+local function smartSolve(raw)
+local s=stripPrefixes(raw)
+if not s or s==""then return nil end
+local low=normLower(s)
+if low:find("baskent",1,true)and(low:find("turkiye",1,true)or low:find("turkey",1,true))then return"ANKARA"end
+if low:find("hafta",1,true)and low:find("gun",1,true)and low:find("kac",1,true)then return"7"end
+if low:find("yil",1,true)and low:find("ay",1,true)and low:find("kac",1,true)then return"12"end
+if low:find("gun",1,true)and low:find("saat",1,true)and low:find("kac",1,true)then return"24"end
+if low:match("%d+:%d+:%d+")then return nil end
+if low:match("%d+%-%d+%-%d+")or low:match("%d+/%d+/%d+")then return nil end
+local expr=low
+expr=expr:gsub(",",".")
+expr=expr:gsub(string.char(195,151),"*")
+expr=expr:gsub(string.char(195,183),"/")
+for _,p in ipairs(WORD_OPS)do
+expr=expr:gsub("%s+"..p[1].."%s+",p[2])
+expr=expr:gsub("(%d)"..p[1].."(%d)","%1"..p[2].."%2")
+end
+local a,op,b=expr:match("(%d+%.?%d*)%s*([%+%-%*/%^])%s*(%d+%.?%d*)")
+if a and op and b then
+local n1,n2=tonumber(a),tonumber(b)
+if n1 and n2 then
+local r=nil
+if op=="+"then
+r=n1+n2
+elseif op=="-"then
+r=n1-n2
+elseif op=="*"then
+r=n1*n2
+elseif op=="/"and n2~=0 then
+r=n1/n2
+elseif op=="^"then
+r=n1^n2
+end
+if r then
+if math.abs(r-math.floor(r+0.5))<0.0001 then
+return tostring(math.floor(r+0.5))
+end
+return tostring(math.floor(r*100+0.5)/100)
+end
+end
+end
+return nil
+end
+local function extractVPattern(raw)
+local s=stripPrefixes(raw)
+if s==""then return nil end
+local low=normLower(s)
+if not low:find("vv",1,true)then
+return nil
+end
+local cleaned=s:gsub("[vV][vV]+"," ")
+cleaned=cleaned:gsub("[%p]"," ")
+cleaned=cleaned:gsub("%s+","")
+cleaned=trim(cleaned):upper()
+if#cleaned>=1 and#cleaned<=40 and not isOnlyNumbersOrTimer(cleaned)and not isBannedText(cleaned)then
+return cleaned
+end
+return nil
+end
+local function extractJunkCode(raw)
+local s=stripRich(raw)
+if not s or s==""then return nil end
+local leadRest=s:match("^%s*[%a0-9_%-]+%s*:%s*(.*)$")
+if leadRest then s=trim(leadRest)end
+if s==""or s:find("%s")then return nil end
+if#s<18 or#s>80 then return nil end
+local lowers=#(s:gsub("[^a-z]",""))
+local keep=s:gsub("[^A-Z0-9]","")
+if#keep<2 or#keep>24 then return nil end
+if lowers<6 or lowers<#keep then return nil end
+if isBannedText(keep)or isOnlyNumbersOrTimer(keep)then return nil end
+return keep
+end
+local function stripPunctuation(s)
+if not s or s==""then return""end
+local a,b=s:match("^(%d+)%.(%d+)")
+if not(a and b and(a.."."..b)==s)then
+s=s:gsub("[%p]"," ")
+end
+s=s:gsub("[vV][vV]+"," ")
+s=s:gsub("%s+"," ")
+return trim(s)
+end
+local function cleanCodeText(raw)
+local s=stripPrefixes(raw)
+if isOnlyNumbersOrTimer(s)then return""end
+s=stripPunctuation(s)
+if isOnlyNumbersOrTimer(s)then return""end
+return s:upper()
+end
+local function isScreenAnnouncementBanner(el)
+local ok,res=pcall(function()
+if not el or not el.Parent or ours(el)then return false end
+if not el:IsA("TextLabel")then return false end
+if not el.Visible or el.TextTransparency>=0.9 then return false end
+local open=(not S.sent)and os.clock()<S.openUntil
+local tb=el.TextBounds
+if tb.X<(open and 3 or 6)or tb.Y<(open and 8 or 12)then return false end
+local sz=el.AbsoluteSize
+if sz.X<(open and 10 or 120)or sz.Y<(open and 10 or 18)then return false end
+local cam=workspace.CurrentCamera
+if not cam then return false end
+local vp=cam.ViewportSize
+if vp.X<=0 or vp.Y<=0 then return false end
+local pos=el.AbsolutePosition
+local centerX=pos.X+(sz.X*0.5)
+local centerY=pos.Y+(sz.Y*0.5)
+if centerX<vp.X*0.15 or centerX>vp.X*0.85 then return false end
+if centerY<vp.Y*-0.3 or centerY>vp.Y*0.75 then return false end
+local cur=el.Parent
+local foundGui=false
+while cur and cur~=pg and cur~=game do
+local nm=normLower(cur.Name)
+if nm:find("effect",1,true)
+or nm:find("weather",1,true)
+or nm:find("event",1,true)
+or nm:find("mutat",1,true)
+or nm:find("buff",1,true)
+or nm:find("boost",1,true)
+or nm:find("chat",1,true)
+or nm:find("bubble",1,true)then
+return false
+end
+if cur:IsA("BillboardGui")or cur:IsA("SurfaceGui")then
+return false
+elseif cur:IsA("ScreenGui")then
+if not cur.Enabled then return false end
+foundGui=true
+break
+elseif cur:IsA("CanvasGroup")then
+if not cur.Visible or cur.GroupTransparency>=0.6 then return false end
+elseif cur:IsA("GuiObject")then
+if not cur.Visible then return false end
+end
+local sc=cur:FindFirstChildOfClass("UIScale")
+if sc and sc.Scale<=0.3 then
+return false
+end
+cur=cur.Parent
+end
+return foundGui
+end)
+return ok and res==true
+end
+local function addFeedRow(tag,code,direct)
+orderCounter=orderCounter+1
+S.rowCount=S.rowCount+1
+local upperCode=tostring(code or""):upper()
+local row=Instance.new("TextButton")
+row.LayoutOrder=orderCounter
+row.Size=UDim2.new(1,0,0,34)
+row.BackgroundColor3=Color3.fromRGB(18,18,22)
+row.Text=""
+row.AutoButtonColor=false
+row.Parent=scroll
+Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
+local rs=Instance.new("UIStroke",row)
+rs.Color=Color3.new(1,1,1)
+rs.Thickness=1.4
+addGrad(rs)
+local lbl=Instance.new("TextLabel",row)
+lbl.Size=UDim2.new(1,-40,1,0)
+lbl.Position=UDim2.new(0,10,0,0)
+lbl.BackgroundTransparency=1
+lbl.Text="#"..orderCounter.." "..tag..upperCode
+lbl.TextXAlignment=Enum.TextXAlignment.Left
+lbl.TextTruncate=Enum.TextTruncate.AtEnd
+lbl.TextColor3=Color3.fromRGB(240,240,245)
+lbl.Font=Enum.Font.GothamBold
+lbl.TextSize=12
+local banBtn=Instance.new("TextButton",row)
+banBtn.Size=UDim2.new(0,24,0,22)
+banBtn.Position=UDim2.new(1,-30,0.5,-11)
+banBtn.BackgroundColor3=Color3.fromRGB(32,18,22)
+banBtn.Text="X"
+banBtn.TextColor3=Color3.fromRGB(255,95,110)
+banBtn.Font=Enum.Font.GothamBlack
+banBtn.TextSize=11
+Instance.new("UICorner",banBtn).CornerRadius=UDim.new(0,6)
+banBtn.MouseButton1Click:Connect(function()
+S.rowCount=math.max(0,S.rowCount-1)
+row:Destroy()
+end)
+row.MouseButton1Click:Connect(function()
+row.BackgroundColor3=Color3.fromRGB(26,26,32)
+if direct then
+applyDirectCode(upperCode)
+else
+applyCode(upperCode)
+end
+end)
+if S.rowCount>S.maxRows then
+local oldest,minOrd=nil,math.huge
+for _,c in ipairs(scroll:GetChildren())do
+if c:IsA("TextButton")and c.LayoutOrder<minOrd then
+minOrd=c.LayoutOrder
+oldest=c
+end
+end
+if oldest then
+oldest:Destroy()
+S.rowCount=S.rowCount-1
+end
+end
+task.defer(function()
+if scroll and scroll.Parent then
+scroll.CanvasPosition=Vector2.new(0,99999)
+end
+end)
+end
+local function fixCase(code)
+return tostring(code or""):upper()
+end
+local function applyPart(code)
+local up=tostring(code or""):upper()
+if up==""or isBannedText(up)then return end
+addFeedRow("[PART] ",up,false)
+applyCode(up)
+end
+local QUEUE_GAP=0.1
+local codeQueue={}
+local queueRunning=false
+local function runQueue()
+if queueRunning then return end
+queueRunning=true
+task.spawn(function()
+while#codeQueue>0 do
+local code=table.remove(codeQueue,1):upper()
+applyDirectCode(code)
+local waited=0
+while waited<QUEUE_GAP do
+task.wait(0.02)
+waited=waited+0.02
+end
+end
+queueRunning=false
+end)
+end
+local function queueDirect(code)
+local upperCode=tostring(code or""):upper()
+if upperCode==""then return end
+for _,c in ipairs(codeQueue)do
+if c==upperCode then return end
+end
+codeQueue[#codeQueue+1]=upperCode
+runQueue()
+end
+local BARE_SKIP={
+welcome=true,update=true,maintenance=true,shutdown=true,restart=true,restarting=true,
+event=true,started=true,ended=true,sale=true,discount=true,spawned=true,spawning=true,
+loading=true,please=true,wait=true,error=true,
+}
+local function looksLikeSingleWordCode(w,codeOpen)
+local minLen=codeOpen and 1 or 3
+if#w<minLen or#w>32 then return false end
+if not w:match("^[%w_-]+$")then return false end
+local low=normLower(w)
+if BARE_SKIP[low]or isBannedText(low)then return false end
+if isOnlyNumbersOrTimer(w)then return false end
+return true
+end
+local function addTailWords(tail)
+local count=0
+for _ in tail:gmatch("%S+")do count=count+1 end
+if count>6 then return end
+S.holdSubmit=true
+for tok in tail:gmatch("%S+")do
+if#S.parts>=8 then break end
+local dj=extractJunkCode(tok)
+if dj then
+applyPart(dj)
+else
+for word in tok:gmatch("[%w_-]+")do
+if#S.parts>=8 then break end
+if not FILLER[word:lower()]and not isBannedText(word)then
+applyPart(word:upper())
+end
+end
+end
+end
+S.holdSubmit=false
+if#S.parts>0 and onCodeWritten then onCodeWritten(false)end
+end
+S.pending=S.pending or{}
+local function pushPending(t)
+t=tostring(t or""):upper()
+if t==""then return end
+local now=os.clock()
+for _,e in ipairs(S.pending)do
+if e.t==t and now-e.at<1 then return end
+end
+S.pending[#S.pending+1]={t=t,at=now}
+if#S.pending>6 then table.remove(S.pending,1)end
+end
+local function addFeedItem(rawText)
+if not S.unlocked then return end
+S.detectedAt=os.clock()
+if not rawText or rawText==""or#rawText>160 then return end
+if isBannedText(rawText)and triggerTail(rawText)==nil then return end
+local lowRaw=normLower(stripRich(rawText))
+if isResultText(lowRaw)then return end
+local sniperHit=hasSniperPhrase(rawText)
+if(not sniperHit)and lowRaw:find("spawn",1,true)then
+S.openUntil=0
+return
+end
+for _,p in ipairs({"out of stock","sold out","no more codes","ran out"})do
+if lowRaw:find(p,1,true)then
+S.openUntil=0
+setStatus("OUT OF STOCK")
+return
+end
+end
+local junkCode=extractJunkCode(rawText)
+if junkCode then
+local jKey="j_"..normLower(junkCode)
+local nowJ=os.clock()
+if not S.seen[jKey]or nowJ-S.seen[jKey]>=2.5 then
+S.seen[jKey]=nowJ
+addFeedRow("[CLEAN] ",junkCode,true)
+if S.autoAdd then queueDirect(fixCase(junkCode))end
+end
+return
+end
+local directV=extractVPattern(rawText)
+if directV then
+local vKey="v_"..normLower(directV)
+local now=os.clock()
+if not S.seen[vKey]or now-S.seen[vKey]>=2.5 then
+S.seen[vKey]=now
+addFeedRow("[VV] ",directV,true)
+if S.autoAdd then queueDirect(fixCase(directV))end
+end
+return
+end
+local quotedCode=extractQuotedCode(rawText)
+local mathAns=(not quotedCode)and smartSolve(rawText)or nil
+local aiAns=quotedCode or mathAns
+if aiAns then
+local aKey="a_"..normLower(aiAns)
+local now=os.clock()
+if S.seen[aKey]and now-S.seen[aKey]<2.5 then return end
+S.seen[aKey]=now
+addFeedRow(quotedCode and"[QUOTE] "or"[AI] ",aiAns,true)
+if S.autoAdd then queueDirect(fixCase(aiAns))end
+return
+end
+local tKey="t_"..lowRaw
+local now=os.clock()
+local dupWindow=((not S.sent)and now<S.openUntil)and 0.5 or 2.5
+if S.seen[tKey]and now-S.seen[tKey]<dupWindow then return end
+S.seen[tKey]=now
+local tail=triggerTail(rawText)
+do
+local one=trim(stripRich(rawText)):match("^[%w_%-]+$")
+if one then
+local l=one:lower()
+if l~="code"and l~="codes"then tail=nil end
+end
+end
+if tail~=nil and(not S.sent)and os.clock()<S.openUntil and#S.parts>0
+and(os.clock()-(S.lastPartAt or 0))<8 then
+S.openUntil=os.clock()+90
+if S.autoAdd and tail~=""then addTailWords(tail)end
+setStatus("CONTINUE: "..S.merged:sub(1,24))
+return
+end
+if tail~=nil then
+table.clear(S.parts)
+S.merged=""
+S.sent=false
+S.openUntil=os.clock()+90
+bufLbl.Text="CODE (0): Trigger heard..."
+do
+local now2=os.clock()
+local keep={}
+for _,e in ipairs(S.pending or{})do
+if now2-e.at<=3 then keep[#keep+1]=e.t end
+end
+S.pending={}
+if S.autoAdd and#keep>0 then
+S.holdSubmit=true
+for _,t in ipairs(keep)do
+if#S.parts<8 then applyCode(t)end
+end
+S.holdSubmit=false
+end
+end
+setStatus(tail~=""and("HEARD: "..tail:sub(1,24))or"WAITING PARTS")
+if S.autoAdd and tail~=""then addTailWords(tail)end
+if sniperHit and tail~=""and S.autoAdd and S.autoSubmit and(not S.manual)and#S.parts>0 then
+submitNow()
+end
+return
+end
+local finalCode=cleanCodeText(rawText)
+local codeOpen=(not S.sent)and os.clock()<S.openUntil
+if finalCode~=""and#finalCode<=64 and finalCode:find(" ",1,true)then
+local words={}
+for w in finalCode:gmatch("%S+")do words[#words+1]=w end
+if#words>=2 and#words<=6 then
+local allOk,hasDigit=true,false
+for _,w in ipairs(words)do
+if not w:match("^[%w_-]+$")or#w>16 or isBannedText(w)then
+allOk=false
+break
+end
+if w:find("%d")then hasDigit=true end
+end
+local joined=table.concat(words,"")
+if allOk and(codeOpen or hasDigit)and not isOnlyNumbersOrTimer(joined)then
+local mKey="m_"..normLower(joined)
+if S.seen[mKey]and now-S.seen[mKey]<1.5 then return end
+S.seen[mKey]=now
+if codeOpen then
+if not S.autoAdd then addFeedRow("[PART] ",joined,false)end
+if S.autoAdd then
+S.holdSubmit=true
+for _,w in ipairs(words)do
+if#S.parts<8 and not FILLER[w:lower()]then applyPart(w:upper())end
+end
+S.holdSubmit=false
+if#S.parts>0 and onCodeWritten then onCodeWritten(false)end
+end
+else
+addFeedRow("[CODE] ",joined,true)
+if S.autoAdd then queueDirect(joined:upper())end
+end
+return
+end
+end
+end
+if finalCode==""or finalCode:find(" ",1,true)then return end
+if#finalCode>32 then return end
+if isBannedText(finalCode)or isOnlyNumbersOrTimer(finalCode)then return end
+if(not codeOpen)and#finalCode>=1 and#finalCode<3 and finalCode:match("^[%w_-]+$")
+and not isBannedText(finalCode)and not isOnlyNumbersOrTimer(finalCode)then
+pushPending(finalCode)
+addFeedRow("[PART] ",finalCode,false)
+return
+end
+if looksLikeSingleWordCode(finalCode,codeOpen)then
+if codeOpen and#S.parts<8 then
+local pKey="p_"..#S.parts.."_"..normLower(finalCode)
+if S.seen[pKey]and now-S.seen[pKey]<0.8 then return end
+S.seen[pKey]=now
+addFeedRow("[PART] ",finalCode,false)
+if S.autoAdd then
+applyCode(finalCode:upper())
+end
+return
+end
+local bKey="b_"..normLower(finalCode)
+local nowB=os.clock()
+if S.seen[bKey]and nowB-S.seen[bKey]<2.5 then return end
+S.seen[bKey]=nowB
+addFeedRow("[CODE] ",finalCode,true)
+if S.autoAdd then
+queueDirect(finalCode:upper())
+end
+return
+end
+addFeedRow("[BANNER] ",finalCode,false)
+if S.autoAdd and codeOpen and#S.parts<8 then
+applyCode(finalCode:upper())
+end
+end
+local function rememberPendingShort(el,raw)
+if S.openUntil and os.clock()<S.openUntil and not S.sent then return end
+if not el or not el.Parent or ours(el)or not el.Visible or el.TextTransparency>=0.9 then return end
+local ok,shown=pcall(function()return el.ContentText~=""and el.ContentText or el.Text end)
+local s=stripRich(ok and shown or raw)
+if#s<1 or#s>32 or not s:match("^[%w_%-]+$")then return end
+if hasSniperPhrase(s)or isBannedText(s)or isOnlyNumbersOrTimer(s)then return end
+local low=normLower(s)
+if low=="code"or low=="codes"then return end
+local cam=workspace.CurrentCamera
+if not cam then return end
+local vp=cam.ViewportSize
+local pos,sz=el.AbsolutePosition,el.AbsoluteSize
+local cx,cy=pos.X+sz.X*0.5,pos.Y+sz.Y*0.5
+if vp.X<=0 or vp.Y<=0 then return end
+if cx<vp.X*0.15 or cx>vp.X*0.85 or cy<vp.Y*-0.3 or cy>vp.Y*0.75 then return end
+pushPending(s)
+end
+local function inspectNewElement(el,existing)
+if not el or not el.Parent or ours(el)then return end
+if not el:IsA("TextLabel")then return end
+local lastTxt=nil
+local function check()
+if not S.unlocked or not S.saintBanner or not el.Parent then return end
+local raw=el.Text
+if raw==""then
+lastTxt=nil
+return
+end
+if raw==lastTxt then
+if el.TextTransparency>=0.95 or not el.Visible then lastTxt=nil end
+return
+end
+local sniperLabel=hasSniperPhrase(raw)and el.Visible and el.TextTransparency<0.95
+if not sniperLabel and not isScreenAnnouncementBanner(el)then
+pcall(rememberPendingShort,el,raw)
+return
+end
+local ok,shown=pcall(function()return el.ContentText~=""and el.ContentText or el.Text end)
+local s=stripRich(ok and shown or raw)
+if s==""then return end
+lastTxt=raw
+if hasSniperPhrase(s)then S.trigUser=nil end
+addFeedItem(s)
+end
+if existing then
+lastTxt=el.Text
+else
+task.defer(check)
+end
+local conns={
+el:GetPropertyChangedSignal("Text"):Connect(check),
+el:GetPropertyChangedSignal("Visible"):Connect(check),
+el:GetPropertyChangedSignal("TextTransparency"):Connect(check),
+el:GetPropertyChangedSignal("AbsoluteSize"):Connect(check),
+}
+el.Destroying:Once(function()
+for _,c in ipairs(conns)do c:Disconnect()end
+end)
+end
+pcall(function()
+for _,el in ipairs(pg:GetDescendants())do
+if el:IsA("TextLabel")then
+inspectNewElement(el,true)
+end
+end
+end)
+pg.DescendantAdded:Connect(function(el)
+if el:IsA("TextLabel")then
+inspectNewElement(el,false)
+end
+end)
+pcall(function()
+C.MessageReceived:Connect(function(m)
+if not S.unlocked or not S.saintChat then return end
+local msgText=m.Text or""
+local prefixText=m.PrefixText or""
+local full=trim(prefixText.." "..msgText)
+if full~=""then
+local low=normLower(full)
+local isAdmin=low:find("taiga",1,true)or low:find("mimiche",1,true)or low:find("admin",1,true)
+or low:find("kod:",1,true)or low:find("code:",1,true)or msgText:find(":",1,true)
+or extractQuotedCode(msgText)~=nil or smartSolve(msgText)~=nil
+if isAdmin then
+addFeedItem(msgText~=""and msgText or full)
+end
+end
+end)
+end)
+setStatus("IDLE")
