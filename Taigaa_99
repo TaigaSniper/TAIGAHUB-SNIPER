@@ -51,20 +51,6 @@ local function antiCheatBypass()
         end
     end
     
-    -- 3. Hız bypass (WalkSpeed ve JumpPower sıfırlama)
-    local function speedBypass()
-        local character = player.Character or player.CharacterAdded:Wait()
-        local humanoid = character:WaitForChild("Humanoid")
-        
-        runService.RenderStepped:Connect(function()
-            if humanoid then
-                humanoid.WalkSpeed = 16
-                humanoid.JumpPower = 50
-            end
-        end)
-    end
-    pcall(speedBypass)
-    
     -- 4. Sürekli anti-cheat kontrolü
     runService.Heartbeat:Connect(function()
         for _, child in pairs(replicatedStorage:GetChildren()) do
@@ -82,16 +68,6 @@ local function antiCheatBypass()
                 end)
             end
         end
-    end)
-    
-    -- 5. Karakter spawn olduğunda bypass'ı yeniden uygula
-    player.CharacterAdded:Connect(function(char)
-        task.wait(0.5)
-        pcall(function()
-            local humanoid = char:WaitForChild("Humanoid")
-            humanoid.WalkSpeed = 16
-            humanoid.JumpPower = 50
-        end)
     end)
     
     print("[BYPASS] Anti-cheat bypass aktif!")
